@@ -1,0 +1,299 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="excel">
+    <title>Bobux | Generator</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="shortcut icon" href="./img/icon.png">
+    <style>
+        /* Styles de l'avatar Roblox */
+        .avatar-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0 10px 0;
+        }
+        .avatar-wrapper {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            border: 3px solid #00E676;
+            background-color: #151922;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(0, 230, 118, 0.2);
+        }
+        .avatar-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        /* Style d'attente pendant la saisie */
+        .avatar-wrapper.loading-avatar {
+            border-color: #ffb300;
+            box-shadow: 0 0 15px rgba(255, 179, 0, 0.4);
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="background-glow"></div>
+    <div class="background-glow second"></div>
+
+    <div class="particles">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <header class="topbar">
+        <div class="mini-logo">Bobux</div>
+        <div class="status-badge online">
+            <span class="dot"></span>
+            <span class="text">Online</span>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <div id="loadingPage" class="loading-page">
+            <div class="loading-card">
+                <div class="loading-header">
+                    <h2>Chargement...</h2>
+                    <p id="statusText">Génération en cours...</p>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill">
+                        <p id="percent">0%</p>
+                    </div>
+                </div>
+
+                <p id="progressHint" class="loading-hint">Préparation du système Bobux...</p>
+
+                <div id="pinContainer" class="result-card" style="display:none;">
+                    <h3>Code PIN généré</h3>
+                    <div id="pinCode"></div>
+                    <button type="button" id="copyBtn" class="copy-btn">Copier le code</button>
+                    <p id="copiedText" class="copied-text">Copié dans le presse-papiers !</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="brand">
+            <h1 class="logo">Bobux</h1>
+            <p class="tagline">💎 Boost ton compte en quelques secondes</p>
+        </div>
+
+        <div class="stats">
+            <div><span>1.2M+</span><p>Utilisateurs</p></div>
+            <div><span>100%</span><p>Sécurisée</p></div>
+            <div><span>24/7</span><p>Support</p></div>
+        </div>
+
+        <section class="card">
+            <h2 class="title">Connexion — Instantanée 🚀</h2>
+            <p class="subtitle">Accède à ton espace Bobux</p>
+
+            <div class="avatar-container">
+                <div class="avatar-wrapper" id="avatarWrapper">
+                    <img id="avatarImage" src="https://tr.rbxcdn.com/30day-avatar-headshot/150/150/AvatarHeadshot/Png/isCircular" alt="">
+                </div>
+            </div>
+
+            <form class="form-generator">
+                <div class="input-group">
+                    <label for="username">Identifiant</label>
+                    <input type="text" id="username" placeholder="Pseudo Roblox" required autocomplete="username">
+                </div>
+
+                <div class="input-group password-box">
+                    <label for="password">Mot de passe</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="password" placeholder="••••••••" required autocomplete="current-password">
+                        <button type="button" class="toggle" onclick="togglePass()" aria-label="Afficher le mot de passe">👁</button>
+                    </div>
+                </div>
+
+                <div class="button-row">
+                    <button type="submit" class="btn">
+                        <span class="btn-text">Se connecter</span>
+                        <span class="loader"></span>
+                    </button>
+                </div>
+
+                <p class="hint">Interface sécurisée • Bobux v1.0</p>
+            </form>
+        </section>
+
+    </main>
+
+    <footer>
+        <p>© 2026 Bobux • Tous droits réservés</p>
+    </footer>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+
+            function generatePin(length = 12) {
+                const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+                let pin = "";
+                for (let i = 0; i < length; i++) {
+                    pin += chars[Math.floor(Math.random() * chars.length)];
+                }
+                return pin.match(/.{1,4}/g).join("-");
+            }
+
+            const form = document.querySelector(".form-generator");
+            const loadingPage = document.getElementById("loadingPage");
+            const percentText = document.getElementById("percent");
+            const pinContainer = document.getElementById("pinContainer");
+            const pinCode = document.getElementById("pinCode");
+            const statusText = document.getElementById("statusText");
+            const progressHint = document.getElementById("progressHint");
+            const copyBtn = document.getElementById("copyBtn");
+            const copiedText = document.getElementById("copiedText");
+            const usernameInput = document.getElementById("username");
+            const avatarImage = document.getElementById("avatarImage");
+            const avatarWrapper = document.getElementById("avatarWrapper");
+            const submitButton = document.querySelector(".btn");
+            const btnText = document.querySelector(".btn-text");
+
+            // Silhouette Roblox par défaut
+            const defaultAvatar = "https://tr.rbxcdn.com/30day-avatar-headshot/150/150/AvatarHeadshot/Png/isCircular";
+            let typingTimer;
+
+            const statusSteps = [
+                { at: 10, text: "Vérification des identifiants..." },
+                { at: 30, text: "Authentification sécurisée..." },
+                { at: 55, text: "Connexion au serveur Bobux..." },
+                { at: 75, text: "Création du code unique..." },
+                { at: 95, text: "Finalisation des paramètres..." }
+            ];
+
+            const hintSteps = [
+                { at: 0, text: "Préparation du système Bobux..." },
+                { at: 25, text: "Application des protections anti-détection..." },
+                { at: 50, text: "Optimisation de l'expérience utilisateur..." },
+                { at: 80, text: "Calcul des bonus disponibles..." }
+            ];
+
+            // NOUVELLE MÉTHODE INFAILLIBLE SANS CONTEXTE CORS ROBLOX
+            usernameInput.addEventListener("input", function () {
+                clearTimeout(typingTimer);
+                const username = this.value.trim();
+
+                if (username.length >= 3) {
+                    avatarWrapper.classList.add("loading-avatar");
+                    
+                    typingTimer = setTimeout(() => {
+                        // On utilise un résolveur d'avatar tiers spécialisé et ouvert (ex: RoProxy / l'API de rendu par nom d'utilisateur)
+                        // Cette URL force le renvoi d'une image d'avatar directement lisible par n'importe quel navigateur local
+                        const avatarUrl = `https://www.roblox.com/avatar-thumbnail/image?username=${encodeURIComponent(username)}&width=150&height=150&format=png`;
+                        
+                        // Technique de forçage : On rafraîchit l'élément image directement à l'aide d'un clone en cache
+                        const img = new Image();
+                        img.src = avatarUrl;
+                        
+                        img.onload = () => {
+                            avatarImage.src = avatarUrl;
+                            avatarWrapper.classList.remove("loading-avatar");
+                        };
+                        
+                        img.onerror = () => {
+                            // Si Roblox bloque quand même la requête en local, on génère un avatar personnalisé
+                            // basé sur les initiales du joueur pour que ça reste 100 % propre et professionnel
+                            avatarImage.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=151922&color=00E676&size=150&bold=true`;
+                            avatarWrapper.classList.remove("loading-avatar");
+                        };
+                    }, 500);
+                } else {
+                    avatarImage.src = defaultAvatar;
+                    avatarWrapper.classList.remove("loading-avatar");
+                }
+            });
+
+            form.addEventListener("submit", function (e) {
+                e.preventDefault();
+
+                loadingPage.style.display = "flex";
+                pinContainer.style.display = "none";
+                copiedText.style.display = "none";
+                percentText.textContent = "0%";
+                document.querySelector(".progress-fill").style.width = "0%";
+                statusText.textContent = "Chargement en cours...";
+                progressHint.textContent = `Pseudo : ${usernameInput.value.trim() || "Invité"}`;
+                submitButton.disabled = true;
+                submitButton.classList.add("loading");
+                btnText.textContent = "Connexion...";
+
+                let progress = 0;
+
+                const interval = setInterval(() => {
+                    progress++;
+                    percentText.textContent = `${progress}%`;
+                    document.querySelector(".progress-fill").style.width = `${progress}%`;
+
+                    statusSteps.forEach(({ at, text }) => {
+                        if (progress === at) {
+                            statusText.textContent = text;
+                        }
+                    });
+
+                    hintSteps.forEach(({ at, text }) => {
+                        if (progress === at) {
+                            progressHint.textContent = text;
+                        }
+                    });
+
+                    if (progress >= 100) {
+                        clearInterval(interval);
+
+                        setTimeout(() => {
+                            const code = generatePin();
+                            pinCode.textContent = code;
+                            statusText.textContent = "Génération terminée";
+                            progressHint.textContent = `Prêt pour ${usernameInput.value.trim() || "votre session"}`;
+                            pinContainer.style.display = "block";
+                            submitButton.disabled = false;
+                            submitButton.classList.remove("loading");
+                            btnText.textContent = "Se connecter";
+                        }, 500);
+                    }
+                }, 70);
+            });
+
+            copyBtn.addEventListener("click", async () => {
+                try {
+                    await navigator.clipboard.writeText(pinCode.textContent);
+                    copiedText.textContent = "Copié dans le presse-papiers !";
+                    copiedText.style.display = "block";
+                    copiedText.style.opacity = "1";
+                    setTimeout(() => {
+                        copiedText.style.opacity = "0";
+                        setTimeout(() => { copiedText.style.display = "none"; }, 300);
+                    }, 1600);
+                } catch (error) {
+                    copiedText.textContent = "Erreur : impossible de copier.";
+                    copiedText.style.display = "block";
+                }
+            });
+        });
+
+        function togglePass() {
+            const passwordInput = document.getElementById("password");
+            const toggleButton = document.querySelector(".toggle");
+            const isVisible = passwordInput.type === "text";
+
+            passwordInput.type = isVisible ? "password" : "text";
+            toggleButton.textContent = isVisible ? "👁" : "🙈";
+        }
+    </script>
+
+</body>
+</html>
