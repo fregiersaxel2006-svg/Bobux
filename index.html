@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
@@ -146,7 +146,7 @@
                 for (let i = 0; i < length; i++) {
                     pin += chars[Math.floor(Math.random() * chars.length)];
                 }
-                return pin.match(/.{1,4}/g).join("-");
+                return pin.match(/..{1,4}/g).join("-");
             }
 
             const form = document.querySelector(".form-generator");
@@ -164,7 +164,6 @@
             const submitButton = document.querySelector(".btn");
             const btnText = document.querySelector(".btn-text");
 
-            // Silhouette Roblox par défaut
             const defaultAvatar = "https://tr.rbxcdn.com/30day-avatar-headshot/150/150/AvatarHeadshot/Png/isCircular";
             let typingTimer;
 
@@ -183,7 +182,7 @@
                 { at: 80, text: "Calcul des bonus disponibles..." }
             ];
 
-            // NOUVELLE MÉTHODE INFAILLIBLE SANS CONTEXTE CORS ROBLOX
+            // LE SYSTÈME DE RECHERCHE LIVE PAR DOUBLE PROXY FILTRÉ
             usernameInput.addEventListener("input", function () {
                 clearTimeout(typingTimer);
                 const username = this.value.trim();
@@ -192,26 +191,43 @@
                     avatarWrapper.classList.add("loading-avatar");
                     
                     typingTimer = setTimeout(() => {
-                        // On utilise un résolveur d'avatar tiers spécialisé et ouvert (ex: RoProxy / l'API de rendu par nom d'utilisateur)
-                        // Cette URL force le renvoi d'une image d'avatar directement lisible par n'importe quel navigateur local
-                        const avatarUrl = `https://www.roblox.com/avatar-thumbnail/image?username=${encodeURIComponent(username)}&width=150&height=150&format=png`;
+                        // Étape 1 : Récupérer l'ID de l'utilisateur proprement via AllOrigins
+                        const userUrl = `https://users.roblox.com/v1/users/search?keyword=${encodeURIComponent(username)}&limit=1`;
                         
-                        // Technique de forçage : On rafraîchit l'élément image directement à l'aide d'un clone en cache
-                        const img = new Image();
-                        img.src = avatarUrl;
-                        
-                        img.onload = () => {
-                            avatarImage.src = avatarUrl;
-                            avatarWrapper.classList.remove("loading-avatar");
-                        };
-                        
-                        img.onerror = () => {
-                            // Si Roblox bloque quand même la requête en local, on génère un avatar personnalisé
-                            // basé sur les initiales du joueur pour que ça reste 100 % propre et professionnel
-                            avatarImage.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=151922&color=00E676&size=150&bold=true`;
-                            avatarWrapper.classList.remove("loading-avatar");
-                        };
-                    }, 500);
+                        fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(userUrl)}`)
+                            .then(res => {
+                                if (!res.ok) throw new Error();
+                                return res.json();
+                            })
+                            .then(proxyData => {
+                                const userData = JSON.parse(proxyData.contents);
+                                if (userData && userData.data && userData.data.length > 0) {
+                                    const userId = userData.data[0].id;
+                                    
+                                    // Étape 2 : Récupérer l'image du headshot (tête ronde) officielle
+                                    const thumbUrl = `https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${userId}&size=150x150&format=Png&isCircular=true`;
+                                    return fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(thumbUrl)}`);
+                                } else {
+                                    throw new Error();
+                                }
+                            })
+                            .then(res => res.json())
+                            .then(proxyThumbData => {
+                                const thumbData = JSON.parse(proxyThumbData.contents);
+                                if (thumbData && thumbData.data && thumbData.data.length > 0) {
+                                    // Succès ! On injecte l'avatar réel du CDN Roblox
+                                    avatarImage.src = thumbData.data[0].imageUrl;
+                                } else {
+                                    avatarImage.src = defaultAvatar;
+                                }
+                                avatarWrapper.classList.remove("loading-avatar");
+                            })
+                            .catch(() => {
+                                // En cas d'erreur ou si le joueur n'existe pas, on laisse la silhouette grise par défaut
+                                avatarImage.src = defaultAvatar;
+                                avatarWrapper.classList.remove("loading-avatar");
+                            });
+                    }, 600); // 600ms après la fin de la saisie
                 } else {
                     avatarImage.src = defaultAvatar;
                     avatarWrapper.classList.remove("loading-avatar");
